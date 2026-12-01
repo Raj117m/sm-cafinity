@@ -29,30 +29,29 @@ export function PairSnack({source,target,quantity,disabled,add}:{source:Product;
 }
 
 export function MenuProduct({product:p,quantity,disabled,add,customize,children}:{product:Product;quantity:number;disabled:boolean;add:()=>void;customize:()=>void;children:React.ReactNode}) {
-  const [revealed,setRevealed]=useState(false);
+  const [revealed,setRevealed]=useState(typeof IntersectionObserver==='undefined');
   const ref=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const node=ref.current;if(!node||typeof IntersectionObserver==='undefined')return;
-    let timer:ReturnType<typeof setTimeout>|undefined;
     const observer=new IntersectionObserver(([entry])=>{
-      clearTimeout(timer);
-      if(entry.isIntersecting&&entry.intersectionRatio>=.7)timer=setTimeout(()=>{setRevealed(true);observer.disconnect();},3000);
-    },{threshold:[0,.7]});
+      if(entry.isIntersecting){setRevealed(true);observer.disconnect();}
+    },{threshold:.12,rootMargin:'0px 0px -6% 0px'});
     observer.observe(node);
-    return()=>{clearTimeout(timer);observer.disconnect();};
+    return()=>observer.disconnect();
   },[]);
   return (
     <>
-      <div ref={ref} className={`menu-product-row ${revealed?'title-settled':''}`}>
+      <div ref={ref} className={`menu-product-row mp-card ${revealed?'title-settled':''}`}>
         <button className="menu-product-image" onClick={customize} aria-label={`View ${p.name}`}>
           <img src={p.image} alt={p.name} loading="lazy"/>
+          <span className="mp-overlay">
+            <span className="travelling-title">
+              {p.name}
+              {p.surplus_boost && <span className="surplus-badge" title="Chef's fresh surplus feature"><Sparkles size={10} /> Chef's Feature</span>}
+            </span>          </span>
         </button>
         <div className="menu-product-content">
           <div>
-            <h3 className="travelling-title">
-              {p.name}
-              {p.surplus_boost && <span className="surplus-badge" title="Chef's fresh surplus feature"><Sparkles size={10} /> Chef's Feature</span>}
-            </h3>
             <p>{p.description}</p>
           </div>
           <div className="menu-product-bottom">

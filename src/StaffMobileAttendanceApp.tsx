@@ -63,7 +63,7 @@ type Action = <T = unknown>(
 ) => Promise<T>;
 
 const PRESET_STAFF = [
-  { id: 1, username: "owner", name: "Rajdeep · Café Owner", role: "owner", shift: "08:00 - 17:00 (8.5h)" },
+  { id: 1, username: "owner", name: "Café Owner", role: "owner", shift: "08:00 - 17:00 (8.5h)" },
   { id: 2, username: "staff", name: "Aarav Sharma · Head Barista", role: "staff", shift: "08:00 - 16:30 (8.0h)" },
   { id: 3, username: "rohan", name: "Rohan Mehta · Senior Barista", role: "staff", shift: "08:30 - 17:00 (8.0h)" },
   { id: 4, username: "priya", name: "Priya Verma · Kitchen & Pastry Chef", role: "staff", shift: "09:00 - 17:30 (8.0h)" },
@@ -164,6 +164,24 @@ export function StaffMobileAttendanceApp({
 
   const isInsideGeofence = isFinite(distanceMeters) && distanceMeters <= CAFE_COORDS.radius;
 
+  // OpenStreetMap embed: the marker is this phone; the box always includes the café.
+  const mapSrc = (() => {
+    if (!currentCoords) return "";
+    const pad = 0.0022;
+    const minLat = Math.min(currentCoords.lat, CAFE_COORDS.lat) - pad;
+    const maxLat = Math.max(currentCoords.lat, CAFE_COORDS.lat) + pad;
+    const minLng = Math.min(currentCoords.lng, CAFE_COORDS.lng) - pad * 1.4;
+    const maxLng = Math.max(currentCoords.lng, CAFE_COORDS.lng) + pad * 1.4;
+    return (
+      "https://www.openstreetmap.org/export/embed.html?bbox=" +
+      [minLng, minLat, maxLng, maxLat].map((n) => n.toFixed(5)).join("%2C") +
+      "&layer=mapnik&marker=" +
+      currentCoords.lat.toFixed(5) +
+      "%2C" +
+      currentCoords.lng.toFixed(5)
+    );
+  })();
+
   // Handle Device Pairing
   const handlePairDevice = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,9 +247,17 @@ export function StaffMobileAttendanceApp({
   const attendance = data.attendance;
   const punches = attendance?.punches || [];
   const status = attendance?.status || "NOT_CHECKED_IN";
-  const workedSeconds = attendance?.workedSeconds || 0;
-  const breakSeconds = attendance?.breakSeconds || 0;
-  const breakBufferRemainingSeconds = attendance?.breakBufferRemainingSeconds || 0;
+  // The server sends totals as of the moment of the snapshot. Keep counting
+  // locally every second so the timer visibly runs between refreshes.
+  const snap = useRef<{ att: unknown; at: number }>({ att: null, at: Date.now() });
+  if (snap.current.att !== attendance) snap.current = { att: attendance, at: Date.now() };
+  const sinceSnap = Math.max(0, Math.floor((Date.now() - snap.current.at) / 1000));
+  const workedSeconds = (attendance?.workedSeconds || 0) + (status === "WORKING" ? sinceSnap : 0);
+  const breakSeconds = (attendance?.breakSeconds || 0) + (status === "ON_BREAK" ? sinceSnap : 0);
+  const breakBufferRemainingSeconds = Math.max(
+    0,
+    (attendance?.breakBufferRemainingSeconds || 0) - (status === "ON_BREAK" ? sinceSnap : 0)
+  );
 
   const formatTimer = (totalSec: number) => {
     const h = Math.floor(totalSec / 3600);
@@ -254,13 +280,9 @@ export function StaffMobileAttendanceApp({
               </small>
             </div>
           </div>
-          <button
-            className="text-btn"
-            onClick={() => go("/")}
-            style={{ color: "#d9be9e", fontSize: 11, padding: "4px 8px" }}
-          >
-            <ArrowLeft size={14} style={{ display: "inline", marginRight: 4 }} />
-            Demo Hub
+          <button className="att-nav-btn" onClick={() => go("/")}>
+            <ArrowLeft size={14} />
+            <span>Home</span>
           </button>
         </header>
 
@@ -418,21 +440,13 @@ export function StaffMobileAttendanceApp({
             </small>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button
-            className="text-btn"
-            onClick={() => go("/staff")}
-            style={{ color: "#f7ede0", fontSize: 11, padding: "5px 10px", background: "rgba(255,255,255,0.1)", borderRadius: 6 }}
-          >
-            Full Workspace
+        <div className="att-nav">
+          <button className="att-nav-btn" onClick={() => go("/staff")}>
+            <span>Workspace</span>
           </button>
-          <button
-            className="text-btn"
-            onClick={() => go("/")}
-            style={{ color: "#d9be9e", fontSize: 11, padding: "5px 8px" }}
-          >
-            <ArrowLeft size={14} style={{ display: "inline", marginRight: 3 }} />
-            Hub
+          <button className="att-nav-btn" onClick={() => go("/")}>
+            <ArrowLeft size={14} />
+            <span>Home</span>
           </button>
         </div>
       </header>
@@ -493,6 +507,33 @@ export function StaffMobileAttendanceApp({
             </span>
             {geoError && <span style={{ color: "#a83e30" }}>GPS Notice: {geoError}</span>}
           </div>
+
+          {/* Live map of where this phone is, with the café for reference */}
+          {mapSrc ? (
+            <div className="geo-map">
+              <iframe
+                title="Your location on the map"
+                src={mapSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              <span className="geo-map-tag">
+                <MapPin size={12} /> {currentCoords!.lat.toFixed(5)}, {currentCoords!.lng.toFixed(5)}
+              </span>
+              <a
+                className="geo-map-link"
+                href={`https://www.openstreetmap.org/?mlat=${CAFE_COORDS.lat}&mlon=${CAFE_COORDS.lng}#map=17/${CAFE_COORDS.lat}/${CAFE_COORDS.lng}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Café location ↗
+              </a>
+            </div>
+          ) : (
+            <div className="geo-map geo-map-wait">
+              <MapPin size={18} /> Finding your location…
+            </div>
+          )}
 
           {/* Interactive Demo Mode Switcher for remote evaluation */}
           <div style={{ marginTop: 4 }}>

@@ -6,6 +6,7 @@ import { AttendanceView } from "./AttendanceView";
 import { EventsStaffView } from "./EventsStaffView";
 import { CustomerEventsView } from "./CustomerEventsView";
 import { StaffMobileAttendanceApp } from "./StaffMobileAttendanceApp";
+import { PayModal, readPaid } from "./PayModal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Coffee,
@@ -243,9 +244,14 @@ export function App() {
   }, [notice]);
   if (!data)
     return (
-      <div className="loading">
-        <Coffee size={44} />
+      <div className="loading brew-loader" role="status" aria-live="polite">
+        <div className="brew-cup" aria-hidden="true">
+          <span className="steam s1" /><span className="steam s2" /><span className="steam s3" />
+          <div className="cup"><span className="cup-fill" /></div>
+          <span className="saucer" />
+        </div>
         <h2>Brewing your café experience…</h2>
+        <div className="brew-bar" aria-hidden="true"><span /></div>
         {error && (
           <>
             <p>{error}</p>
@@ -565,6 +571,8 @@ function Customer({
       }
     }),
     [checkout, setCheckout] = useState(false),
+    [payBill, setPayBill] = useState<{ id: number; amount: number } | null>(null),
+    [, setPaidTick] = useState(0),
     [detail, setDetail] = useState<Product | null>(null),
     [opts, setOpts] = useState<string[]>([]),
     [notes, setNotes] = useState(""),
@@ -1000,9 +1008,20 @@ function Customer({
                   </div>
                   {b.discount > 0 && <p>Coin discount: {money(b.discount)}</p>}
                   <p className="fine">
-                    Shared table total. Account details stay private. Pay cash
-                    or UPI with the team.
+                    Shared table total. Account details stay private. Pay in the
+                    app, or cash and UPI with the team.
                   </p>
+                  {b.status === "OPEN" && b.outstanding > 0 && !readPaid(b.id) && (
+                    <button className="pay-now" onClick={() => setPayBill({ id: b.id, amount: b.outstanding })}>
+                      <Smartphone size={18} /> Pay now · {money(b.outstanding)}
+                    </button>
+                  )}
+                  {readPaid(b.id) && (
+                    <div className="pay-paid-chip" role="status">
+                      <CheckCircle2 size={16} /> Paid with {readPaid(b.id)?.method} · ref {readPaid(b.id)?.ref}
+                      <small>Demo payment. The café team confirms the table.</small>
+                    </div>
+                  )}
                   {b.orders.map((o) => (
                     <div className="customer-order" key={o.id}>
                       <div className="section-title">
@@ -1048,23 +1067,26 @@ function Customer({
         </footer>
       </div>
       {!checkout && (cart.length > 0 || pending) && (
-        <div className="cart-bar cart-bar-actions">
+        <div className="cart-dock" role="group" aria-label="Your order">
+          <button className="cart-review-order" onClick={() => setCheckout(true)}>
+            <span className="cart-dock-bag">
+              <ShoppingBag size={18} />
+              <i>{cart.reduce((n, l) => n + l.quantity, 0)}</i>
+            </span>
+            <span className="cart-dock-text">
+              <small>
+                {pending
+                  ? "Resolve pending submission"
+                  : `${cart.reduce((n, l) => n + l.quantity, 0)} ${cart.reduce((n, l) => n + l.quantity, 0) === 1 ? "item" : "items"} · Review order`}
+              </small>
+              <b>{money(gross - redeemCoins * data.settings.coinValue)}</b>
+            </span>
+          </button>
           {!pending && (
             <button className="cart-place-order" disabled={busy} onClick={() => void submit()}>
-              {busy ? "Placing…" : "Place Order"}
+              {busy ? "Placing…" : "Place order"} <ArrowUpRight size={16} />
             </button>
           )}
-          <button className="cart-review-order" onClick={() => setCheckout(true)}>
-          <span>
-            <ShoppingBag size={18} />
-            {pending
-              ? "Resolve pending submission"
-              : `${cart.reduce((n, l) => n + l.quantity, 0)} items · Review order`}
-          </span>
-          <b>
-            {money(gross - redeemCoins * data.settings.coinValue)} <ArrowUpRight size={17} />
-          </b>
-          </button>
         </div>
       )}
       <nav className="bottom-nav">
@@ -1085,6 +1107,14 @@ function Customer({
           </button>
         ))}
       </nav>
+      {payBill && (
+        <PayModal
+          billId={payBill.id}
+          amount={payBill.amount}
+          close={() => setPayBill(null)}
+          onPaid={() => setPaidTick((n) => n + 1)}
+        />
+      )}
       {detail && (
         <Modal title={detail.name} close={() => setDetail(null)}>
           <img className="detail-photo" src={detail.image} alt={detail.name} />

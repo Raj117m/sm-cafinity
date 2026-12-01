@@ -72,7 +72,7 @@ export function createStore(path='data/cafe.sqlite'){
  const audit=(actor,action,entity,details={})=>run('INSERT INTO audit_events(actor,action,entity,details,created_at) VALUES(?,?,?,?,?)',String(actor),action,String(entity),JSON.stringify(details),Date.now());
 
  const staffSeed = [
-  { username: 'owner', name: 'Rajdeep · Café Owner', role: 'owner', start: '08:00', end: '17:00', target: 8.5, breakMin: 60, bufferMin: 30 },
+  { username: 'owner', name: 'Café Owner', role: 'owner', start: '08:00', end: '17:00', target: 8.5, breakMin: 60, bufferMin: 30 },
   { username: 'staff', name: 'Aarav Sharma · Head Barista', role: 'staff', start: '08:00', end: '16:30', target: 8.0, breakMin: 60, bufferMin: 30 },
   { username: 'rohan', name: 'Rohan Mehta · Senior Barista', role: 'staff', start: '08:30', end: '17:00', target: 8.0, breakMin: 60, bufferMin: 30 },
   { username: 'priya', name: 'Priya Verma · Kitchen & Pastry Chef', role: 'staff', start: '09:00', end: '17:30', target: 8.0, breakMin: 60, bufferMin: 30 },
@@ -81,6 +81,7 @@ export function createStore(path='data/cafe.sqlite'){
  ];
 
  function seedStaffAndEvents(){
+  run("UPDATE staff_profiles SET name='Café Owner' WHERE username='owner' AND name LIKE 'Rajdeep%'");
   for(const s of staffSeed){
    run("INSERT OR IGNORE INTO staff_profiles(username,name,role,password_hash) VALUES(?,?,?,?)", s.username, s.name, s.role, password('okay'));
    const p = one("SELECT id FROM staff_profiles WHERE username=?", s.username);
