@@ -6,7 +6,7 @@ import { AttendanceView } from "./AttendanceView";
 import { EventsStaffView } from "./EventsStaffView";
 import { CustomerEventsView } from "./CustomerEventsView";
 import { StaffMobileAttendanceApp } from "./StaffMobileAttendanceApp";
-import { PayModal, readPaid } from "./PayModal";
+import { PayModal, PaymentSetup, readPaid } from "./PayModal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Coffee,
@@ -1885,6 +1885,7 @@ function StaffView({ data, act }: { data: Snapshot; act: Action }) {
         {tab === "Settings" && (
           <>
             <SettingsForm value={data.settings} act={act} />
+            <PaymentSetup />
             <div className="section-title spaced">
               <h2>Team access</h2>
               <button
