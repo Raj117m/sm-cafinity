@@ -989,6 +989,23 @@ function Customer({
               </h1>
               <p>Your orders and bills from this browser session.</p>
             </div>
+            <section className="panel pay-demo-card">
+              <div className="section-title">
+                <h2>Pay in the app</h2>
+                <span>UPI · Cards</span>
+              </div>
+              {currentBills.some((b) => b.status === "OPEN" && b.outstanding > 0 && !readPaid(b.id)) ? (
+                <p className="fine">Tap “Pay now” on your bill below.</p>
+              ) : (
+                <button className="pay-now" onClick={() => setPayBill({ id: 0, amount: 18000 })}>
+                  <Smartphone size={18} /> Try a payment · {money(18000)}
+                </button>
+              )}
+              <details className="pay-demo-setup">
+                <summary>Demo: set the café's payment details</summary>
+                <PaymentSetup />
+              </details>
+            </section>
             {currentBills.length === 0 ? (
               <Empty>Your table is ready for its first order.</Empty>
             ) : (

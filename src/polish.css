@@ -314,3 +314,7 @@
 .pay-setup label { display: grid; gap: 5px; font-size: 12px; }
 .pay-setup-modes { display: grid; gap: 6px; }
 .pay-setup-modes small { letter-spacing: 1.5px; font-size: 10px; color: #8a745d; }
+
+.pay-demo-card { display: grid; gap: 10px; margin-bottom: 14px; }
+.pay-demo-setup summary { cursor: pointer; font-size: 12px; color: #7a6350; padding: 6px 0; }
+.pay-demo-setup .pay-setup { margin-top: 8px; box-shadow: none; border: 1px dashed #dccab0; }
