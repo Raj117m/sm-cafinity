@@ -286,3 +286,12 @@
 #root .inline-pair > button:not(.pair-dismiss) { min-height: 36px; padding: 0 14px; font-size: 12px; white-space: nowrap; }
 #root .inline-pair .pair-dismiss { grid-column: 1 / -1; justify-self: end; background: none; border: 0; box-shadow: none; color: #8a745d; font-size: 10.5px; min-height: 0; padding: 2px 4px; }
 #root .inline-pair.pair-closing { opacity: 0; transform: scale(.96); transition: .22s; }
+
+/* Pay now: force a solid green so the glass-button rule can't wash it out */
+#root button.pay-now {
+  background-color: #2f7a4a !important;
+  background-image: linear-gradient(135deg, #3c8a58, #276640) !important;
+  color: #ffffff !important;
+  border: 1px solid #1f5a37 !important;
+}
+#root button.pay-now svg { color: #fff; }
